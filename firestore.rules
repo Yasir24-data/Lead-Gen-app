@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: leads
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - email: string (optional, email format)
+    //   - phone: string (optional)
+    //   - niche: string (optional)
+    //   - location: string (optional)
+    //   - status: string (required, enum: New, Contacted, Interested, Not Interested, Closed)
+    //   - notes: string (optional)
+    //   - source: string (optional)
+    //   - userId: string (required, owner UID)
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (optional)
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'userId', 'status', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.userId == request.auth.uid &&
+             data.status in ['New', 'Contacted', 'Interested', 'Not Interested', 'Closed'] &&
+             (data.get('email', '') == '' || isValidEmail(data.email)) &&
+             (data.get('notes', '').size() < 2000);
+    }
+
+    match /leads/{leadId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && isValidLead(request.resource.data);
+      allow update: if isOwner(resource.data.userId) && isValidLead(request.resource.data) && 
+                      request.resource.data.userId == resource.data.userId &&
+                      request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(resource.data.userId);
+    }
+    
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}

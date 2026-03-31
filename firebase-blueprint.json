@@ -1,0 +1,33 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "A potential client for the marketing agency.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the person or business." },
+        "email": { "type": "string", "format": "email", "description": "Contact email address." },
+        "phone": { "type": "string", "description": "Contact phone number." },
+        "niche": { "type": "string", "description": "The industry or niche of the lead." },
+        "location": { "type": "string", "description": "Geographic location." },
+        "status": { 
+          "type": "string", 
+          "enum": ["New", "Contacted", "Interested", "Not Interested", "Closed"],
+          "description": "Current status in the sales pipeline."
+        },
+        "notes": { "type": "string", "description": "Additional information or follow-up notes." },
+        "source": { "type": "string", "description": "How the lead was discovered." },
+        "userId": { "type": "string", "description": "The UID of the user who owns this lead." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the lead was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the lead was last updated." }
+      },
+      "required": ["name", "userId", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of leads managed by the agency."
+    }
+  }
+}
